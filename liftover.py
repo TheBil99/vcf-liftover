@@ -97,10 +97,14 @@ def run(args, work, result):
     final = result / "lifted.vcf.gz"
     bcftools.sort("-T", str(work / "sort"), "-Oz", "-o", str(final), str(retained), catch_stdout=False)
     pysam.tabix_index(str(final), preset="vcf")
+    rejected = total - counts["retained"]
+    percentage = 100 * rejected / total if total else None
     summary = {"input": str(args.vcf), "chain": str(args.chain), "reference": str(args.reference),
                "CrossMap": version("CrossMap"), "pysam": pysam.__version__,
-               "split_records": total, "counts": dict(counts)}
+               "split_records": total, "not_lifted_count": rejected,
+               "not_lifted_percent": percentage, "counts": dict(counts)}
     (result / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    return rejected, total, percentage
 
 
 def main():
@@ -116,8 +120,10 @@ def main():
         work = Path(tmp)
         result = work / "result"
         result.mkdir()
-        run(args, work, result)
+        rejected, total, percentage = run(args, work, result)
         result.rename(args.output)
+    rate = f"{percentage:.2f}%" if percentage is not None else "N/A"
+    print(f"Not lifted: {rejected}/{total} split records ({rate})")
 
 
 if __name__ == "__main__":

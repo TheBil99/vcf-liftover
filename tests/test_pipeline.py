@@ -35,7 +35,8 @@ class PipelineTest(unittest.TestCase):
             pysam.tabix_compress(str(vcf), str(vcf) + ".gz")
             cmd = [sys.executable, str(Path(__file__).resolve().parents[1] / "liftover.py"),
                    str(vcf) + ".gz", "map.chain", "reference.fa", "out"]
-            subprocess.run(cmd, check=True, cwd=root)
+            run = subprocess.run(cmd, check=True, cwd=root, stdout=subprocess.PIPE, text=True)
+            self.assertIn("6/11 split records (54.55%)", run.stdout)
             with pysam.VariantFile(root / "out/lifted.vcf.gz") as result:
                 calls = [(r.pos, r.id, r.ref, r.alts[0], str(r).strip().split("\t")[-1])
                          for r in result.fetch("1")]
@@ -49,3 +50,5 @@ class PipelineTest(unittest.TestCase):
                                   "multiple": "Fail(Multiple_hits)", "sv": "outside_small_variant_scope"})
             summary = json.loads((root / "out/summary.json").read_text())
             self.assertEqual(summary["split_records"], 11)
+            self.assertEqual(summary["not_lifted_count"], 6)
+            self.assertAlmostEqual(summary["not_lifted_percent"], 100 * 6 / 11)

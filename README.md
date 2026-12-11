@@ -58,7 +58,9 @@ Input may be a plain or BGZF-compressed VCF. Supply a valid GRCh37 VCF with decl
 | --- | --- |
 | lifted.vcf.gz and lifted.vcf.gz.tbi | Sorted, indexed GRCh38 calls with sample genotypes |
 | rejected.tsv | One row per excluded split allele, with original coordinates, ID, alleles and reason |
-| summary.json | Input paths, software versions and split-allele counts by outcome |
+| summary.json | Input paths, software versions and split-allele counts by outcome, not_lifted_count and not_lifted_percent |
+
+The terminal also prints the count and percentage excluded from the final VCF. The denominator is all input records after multiallelic splitting. The numerator includes out-of-scope alleles, CrossMap failures and post-liftover filter exclusions. With zero input records, the percentage is null in JSON and N/A in the terminal.
 
 ## Method and implementation choices
 
